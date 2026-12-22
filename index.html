@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>香港貨幣組合互動教室｜小二數學</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* 自訂字體與兒童友善視覺樣式 */
+    :root {
+      --bg-cream: #FFF9EE;
+      --card-white: #FFFFFF;
+      --ink-dark: #1E293B;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-cream);
+      background-image:
+        radial-gradient(#FDE68A 1.25px, transparent 1.25px),
+        radial-gradient(#BAE6FD 1.25px, var(--bg-cream) 1.25px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+      color: var(--ink-dark);
+      overflow-x: hidden;
+    }
+
+    /* 拖放高亮與動畫 */
+    .dropzone-active {
+      border-color: #0284C7 !important;
+      background-color: #E0F2FE !important;
+      transform: scale(1.01);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    @keyframes floatCelebrate {
+      0% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-8px) scale(1.03); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    .celebrate {
+      animation: floatCelebrate 0.6s ease-in-out 2;
+    }
+
+    /* 貨幣卡片觸控手感 */
+    .money-item {
+      touch-action: manipulation;
+      user-select: none;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .money-item:hover {
+      transform: translateY(-3px) scale(1.02);
+    }
+    .money-item:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- 頂部教師控制列 -->
+  <header class="w-full bg-white/95 backdrop-blur border-b-2 border-amber-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- 品牌標題 -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 via-amber-400 to-sky-500 flex items-center justify-center text-white font-black text-lg shadow">
+          HK$
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-black tracking-tight text-slate-800 leading-tight">
+            香港貨幣組合互動教室
+          </h1>
+          <p class="text-xs text-slate-500 font-medium">小學二年級數學・拖放／點擊練習與投影</p>
+        </div>
+      </div>
+
+      <!-- 教師控制按鈕群 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 課堂統計徽章 -->
+        <div class="flex items-center gap-2 bg-amber-50 border-2 border-amber-200 rounded-2xl px-3 py-1.5 text-xs sm:text-sm font-bold text-amber-900">
+          <span>作答：<strong id="statAttempted">0</strong></span>
+          <span class="text-amber-300">|</span>
+          <span>答對：<strong id="statCorrect" class="text-emerald-600">0</strong></span>
+          <span class="text-amber-300">|</span>
+          <span>正確率：<strong id="statRate">0%</strong></span>
+        </div>
+
+        <!-- 全螢幕投影 -->
+        <button
+          id="fullscreenBtn"
+          type="button"
+          class="px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold border-2 border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+        >
+          🖥️ 全螢幕投影
+        </button>
+
+        <!-- 重置統計 -->
+        <button
+          id="resetStatsBtn"
+          type="button"
+          class="px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold border-2 border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+        >
+          🔄 重置統計
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
+
+    <!-- 目標金額與出題控制區 -->
+    <section class="bg-white rounded-3xl border-2 border-amber-200 shadow-md p-4 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- 左側：目標金額顯示 -->
+        <div class="flex-1">
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800">
+              🎯 目標金額
+            </span>
+            <span id="difficultyBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">
+              基礎模式
+            </span>
+            <span id="minCountHint" class="hidden inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-purple-100 text-purple-800">
+              最少張數／枚數挑戰
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-baseline gap-3">
+            <div id="targetAmountText" class="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight">
+              15元4角
+            </div>
+            <div id="targetDecimalText" class="text-lg sm:text-2xl font-extrabold text-amber-600 bg-amber-50 px-3 py-1 rounded-2xl border border-amber-200">
+              $15.4
+            </div>
+          </div>
+          <p id="challengeDescription" class="mt-2 text-sm sm:text-base text-slate-600 font-medium">
+            請從下方貨幣欄拖放或點擊合適的紙幣與硬幣，湊出指定金額。
+          </p>
+        </div>
+
+        <!-- 右側：出題與難度切換 -->
+        <div class="flex flex-wrap items-center gap-2.5 lg:justify-end">
+          <!-- 難度切換 -->
+          <div class="inline-flex rounded-2xl bg-slate-100 p-1 border border-slate-200">
+            <button
+              id="modeBasicBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-sm font-extrabold bg-white text-slate-900 shadow-sm cursor-pointer transition"
+            >
+              基礎
+            </button>
+            <button
+              id="modeAdvancedBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-sm font-extrabold text-slate-600 hover:text-slate-900 cursor-pointer transition"
+            >
+              進階（最少數）
+            </button>
+          </div>
+
+          <button
+            id="randomQuestionBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-2xl text-sm sm:text-base font-black bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow hover:brightness-105 active:scale-95 transition cursor-pointer"
+          >
+            🎲 隨機出題
+          </button>
+
+          <button
+            id="openCustomModalBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-2xl text-sm sm:text-base font-black bg-sky-600 text-white shadow hover:bg-sky-700 active:scale-95 transition cursor-pointer"
+          >
+            ✏️ 自訂金額
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 付款盤與即時總額區 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- 付款盤 (8 欄) -->
+      <div class="lg:col-span-8 bg-white rounded-3xl border-2 border-sky-200 shadow-md p-4 sm:p-5 flex flex-col">
+        <!-- 拖放目標容器 -->
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="text-xs sm:text-sm font-extrabold text-slate-600">
+            已放貨幣：<span id="pieceCount" class="text-sky-700">0</span> 件
+          </div>
+          <button
+            id="clearTrayBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+          >
+            🗑️ 清空付款盤
+          </button>
+        </div>
+        <div
+          id="dropZone"
+          class="flex-1 min-h-[220px] sm:min-h-[250px] rounded-2xl border-3 border-dashed border-sky-300 bg-sky-50/60 p-3 sm:p-4 transition-all flex flex-col justify-center"
+        >
+          <div id="emptyTrayPlaceholder" class="text-center py-6 px-4">
+            <div class="text-4xl mb-2">🪙💵</div>
+            <p class="text-base sm:text-lg font-extrabold text-sky-900">將香港貨幣拖放至此，或點擊下方貨幣加入</p>
+            <p class="text-xs sm:text-sm text-sky-700 mt-1">例如：15元4角 → 一張 $10 紙幣 + 一個 $5 硬幣 + 兩個 2毫 硬幣</p>
+          </div>
+          <div id="trayItemsGrid" class="hidden grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 content-start"></div>
+        </div>
+      </div>
+
+      <!-- 即時總額與檢查回饋 (4 欄) -->
+      <div class="lg:col-span-4 bg-white rounded-3xl border-2 border-emerald-200 shadow-md p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg sm:text-xl font-black text-slate-800">🧮 總額計算</h2>
+              <span id="hiddenTotalBadge" class="hidden text-xs font-extrabold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">
+                評量隱藏中
+              </span>
+            </div>
+            <!-- 隱藏/顯示即時總額（評量模式） -->
+            <button
+              id="toggleTotalBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-2xl text-xs font-bold border-2 border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer"
+              title="評量模式可隱藏學生看到的即時總額"
+            >
+              🙈 隱藏總額：開
+            </button>
+          </div>
+
+          <!-- 分拆顯示元與毫 -->
+          <div id="totalDisplayBox" class="grid grid-cols-2 gap-3 mb-3">
+            <div class="rounded-2xl bg-amber-50 border-2 border-amber-200 p-3 text-center">
+              <div class="text-xs font-bold text-amber-700">元 (Dollars)</div>
+              <div id="totalYuan" class="text-3xl font-black text-amber-900 mt-0.5">0</div>
+            </div>
+            <div class="rounded-2xl bg-sky-50 border-2 border-sky-200 p-3 text-center">
+              <div class="text-xs font-bold text-sky-700">毫 / 角 (Cents)</div>
+              <div id="totalHo" class="text-3xl font-black text-sky-900 mt-0.5">0</div>
+            </div>
+          </div>
+
+          <div id="totalSummaryLine" class="text-center text-sm font-extrabold text-slate-600 bg-slate-50 rounded-2xl py-2 px-3 border border-slate-200">
+            目前總額：<span id="totalFormatted">$0.0（0元0毫）</span>
+          </div>
+
+          <!-- 回饋訊息框 -->
+          <div id="feedbackBox" class="mt-4 rounded-2xl p-4 bg-slate-50 border-2 border-slate-200 text-slate-700 font-bold text-sm sm:text-base min-h-[96px] flex items-center justify-center text-center">
+            湊好金額後，按「檢查答案」看看是否正確！
+          </div>
+        </div>
+
+        <!-- 操作按鈕 -->
+        <div class="flex flex-col gap-2.5">
+          <button
+            id="checkAnswerBtn"
+            type="button"
+            class="w-full py-3.5 rounded-2xl text-base sm:text-lg font-black bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md hover:brightness-105 active:scale-[0.98] transition cursor-pointer"
+          >
+            ✅ 檢查答案
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              id="hintBtn"
+              type="button"
+              class="py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-amber-100 text-amber-900 hover:bg-amber-200 transition cursor-pointer"
+            >
+              💡 找續／提示
+            </button>
+            <button
+              id="nextAfterCorrectBtn"
+              type="button"
+              class="py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-sky-100 text-sky-900 hover:bg-sky-200 transition cursor-pointer"
+            >
+              ➡️ 下一題
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 貨幣欄（紙幣與硬幣） -->
+    <section class="bg-white rounded-3xl border-2 border-amber-200 shadow-md p-4 sm:p-6 flex flex-col gap-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-slate-800">🪙 香港貨幣欄</h2>
+          <p class="text-xs sm:text-sm text-slate-500">拖放或點擊紙幣與硬幣加入上方付款盤。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 發鈔銀行切換（對應附件紙幣三欄） -->
+          <div class="inline-flex rounded-2xl bg-slate-100 p-1 border border-slate-200 text-xs font-extrabold">
+            <button id="bankBocBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white text-slate-900 shadow-xs cursor-pointer">中銀</button>
+            <button id="bankScBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 cursor-pointer">渣打</button>
+            <button id="bankHsbcBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 cursor-pointer">匯豐</button>
+          </div>
+          <button
+            id="toggleLabelsBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 transition cursor-pointer"
+          >
+            🏷️ 顯示幣值標籤：開
+          </button>
+          <button
+            id="openGuideModalBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 transition cursor-pointer"
+          >
+            📖 硬幣與紙幣圖鑑
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-sm font-black text-slate-700 mb-2.5">紙幣 (Banknotes)</h3>
+        <div id="banknotesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+      </div>
+
+      <div>
+        <h3 class="text-sm font-black text-slate-700 mb-2.5">硬幣 (Coins)</h3>
+        <div id="coinsGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 教師自訂金額 Modal -->
+  <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl border-2 border-sky-200 shadow-2xl max-w-md w-full p-6 pop-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-black text-slate-800">✏️ 教師自訂金額</h3>
+        <button id="closeCustomModalBtn" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-600 cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div>
+          <label for="customYuanInput" class="block text-sm font-extrabold text-slate-700 mb-1">元（0 - 500）</label>
+          <input
+            id="customYuanInput"
+            type="number"
+            min="0"
+            max="500"
+            value="15"
+            class="w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-xl font-black text-slate-900 focus:border-sky-500 focus:outline-none"
+          />
+        </div>
+        <div>
+          <label for="customHoInput" class="block text-sm font-extrabold text-slate-700 mb-1">毫／角（0 - 9）</label>
+          <input
+            id="customHoInput"
+            type="number"
+            min="0"
+            max="9"
+            value="4"
+            class="w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-xl font-black text-slate-900 focus:border-sky-500 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <p id="customModalError" class="text-xs font-bold text-rose-600 mb-3 hidden">請輸入有效金額（至少 1 毫，且不大於 500 元 9 毫）。</p>
+
+      <div class="flex gap-2.5">
+        <button
+          id="applyCustomAmountBtn"
+          type="button"
+          class="flex-1 py-3 rounded-2xl font-black bg-sky-600 text-white hover:bg-sky-700 transition cursor-pointer"
+        >
+          套用題目
+        </button>
+        <button
+          id="cancelCustomModalBtn"
+          type="button"
+          class="px-5 py-3 rounded-2xl font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+        >
+          取消
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 硬幣與紙幣圖鑑 Modal -->
+  <div id="guideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl border-2 border-amber-200 shadow-2xl max-w-4xl w-full max-h-[88vh] overflow-y-auto p-5 sm:p-6 pop-in">
+      <div class="flex items-center justify-between gap-3 mb-4 sticky top-0 bg-white pb-2 border-b border-slate-100 z-10">
+        <div>
+          <h3 class="text-xl sm:text-2xl font-black text-slate-800">📖 香港硬幣與紙幣辨識圖鑑</h3>
+          <p class="text-xs sm:text-sm text-slate-500">二年級重點：觀察邊框形狀、雙色設計、膠鈔視窗與主色調</p>
+        </div>
+        <button id="closeGuideModalBtn" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-600 cursor-pointer">✕</button>
+      </div>
+      <div id="guideContent" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 附件影像來源設定：
+     * 若在本地或自架伺服器使用，可將下方 URL 改為同資料夾的檔案路徑（如 './hk_banknote.jpg' 與 './Hk_money_coins.jpg'）。
+     * 在單檔預覽中，以 Canvas 裁切附件圖片對應的紙幣與硬幣區域，確保拖放與點擊都能正常運作。
+     */
+    const ASSET_SOURCES = {
+      banknotes: 'hk_banknote_2.jpg',
+      coins: 'Hk_money_coins.jpg'
+    };
+
+    // 附件紙幣網格裁切比例（3 欄：0=中銀, 1=渣打, 2=匯豐；5 列：20, 50, 100, 500, 1000）
+    const NOTE_ROWS = {
+      '20': 0,
+      '50': 1,
+      '100': 2,
+      '500': 3,
+      '1000': 4
+    };
+
+    // 附件硬幣裁切比例（依圖片中 10, 5, 2, 1, 50, 20, 10 位置）
+    const COIN_CROPS = {
+      'coin-10': { x: 0.01, y: 0.03, w: 0.20, h: 0.50 },
+      'coin-5':  { x: 0.25, y: 0.02, w: 0.23, h: 0.51 },
+      'coin-2':  { x: 0.50, y: 0.02, w: 0.25, h: 0.52 },
+      'coin-1':  { x: 0.77, y: 0.03, w: 0.22, h: 0.50 },
+      'coin-05': { x: 0.19, y: 0.55, w: 0.19, h: 0.42 },
+      'coin-02': { x: 0.40, y: 0.55, w: 0.18, h: 0.42 },
+      'coin-01': { x: 0.60, y: 0.55, w: 0.18, h: 0.42 }
+    };
+
+    const loadedImages = {
+      banknotes: null,
+      coins: null
+    };
+
+    const croppedDataUrls = new Map();
+
+    // 香港貨幣定義（以「毫」為整數計算單位，避免浮點數誤差）
+    const CURRENCIES = [
+      // 紙幣（對應附件 hk_banknote_2.jpg）
+      { id: 'note-1000', type: 'note', cents: 10000, label: '$1000', denom: '1000', zhName: '一千元紙幣', zhAmount: '一千元', shortLabel: '1000元', noteTheme: 'gold', feature: '高面額金黃色系、防偽反光條與建築紋理' },
+      { id: 'note-500',  type: 'note', cents: 5000,  label: '$500',  denom: '500',  zhName: '五百元紙幣', zhAmount: '五百元', shortLabel: '500元',  noteTheme: 'brown', feature: '高面額啡色系、全息條與幾何底紋' },
+      { id: 'note-100',  type: 'note', cents: 1000,  label: '$100',  denom: '100',  zhName: '一百元紙幣', zhAmount: '一百元', shortLabel: '100元',  noteTheme: 'crimson', feature: '紅寶石／洋紅色系、防偽反光條與建築紋理' },
+      { id: 'note-50',   type: 'note', cents: 500,   label: '$50',   denom: '50',   zhName: '五十元紙幣', zhAmount: '五十元', shortLabel: '50元',   noteTheme: 'emerald', feature: '翠綠／藍綠色系、全息條與幾何底紋' },
+      { id: 'note-20',   type: 'note', cents: 200,   label: '$20',   denom: '20',   zhName: '二十元紙幣', zhAmount: '二十元', shortLabel: '20元',   noteTheme: 'ocean',   feature: '海洋藍／青藍色系、海浪與幾何紋理' },
+      { id: 'note-10',   type: 'note', cents: 100,   label: '$10',   denom: '10',   zhName: '十元紙幣',   zhAmount: '十元',   shortLabel: '10元',   noteTheme: 'violet',  feature: '紫羅蘭塑膠鈔票質感、透明視窗與洋紫荊水印感' },
+      // 硬幣（對應附件 Hk_money_coins.jpg）
+      { id: 'coin-10',  type: 'coin', cents: 100,  label: '$10',  denom: '10',  zhName: '十元硬幣',   zhAmount: '十元',   shortLabel: '10元',  coinShape: 'bicolor', scale: 1.04, feature: '雙色幣（外圈黃銅、內芯白銀）、洋紫荊浮雕與年份刻字' },
+      { id: 'coin-5',   type: 'coin', cents: 50,   label: '$5',   denom: '5',   zhName: '五元硬幣',   zhAmount: '五元',   shortLabel: '5元',   coinShape: 'silver-round', scale: 0.98, feature: '白銀色圓形硬幣、內環刻線與清晰 5 字樣' },
+      { id: 'coin-2',   type: 'coin', cents: 20,   label: '$2',   denom: '2',   zhName: '二元硬幣',   zhAmount: '二元',   shortLabel: '2元',   coinShape: 'wavy-silver', scale: 0.94, feature: '波浪邊白銀色硬幣、中心清晰 2 字樣' },
+      { id: 'coin-1',   type: 'coin', cents: 10,  label: '$1',   denom: '1',   zhName: '一元硬幣',   zhAmount: '一元',   shortLabel: '1元',   coinShape: 'reeded-silver', scale: 0.90, feature: '銀色圓幣、細齒邊與內環線' },
+      { id: 'coin-05',  type: 'coin', cents: 5,    label: '5毫',  denom: '50',  zhName: '五毫硬幣',   zhAmount: '五毫',   shortLabel: '5毫',   coinShape: 'copper-round', scale: 0.86, feature: '銅色圓幣、刻 50 / 伍毫 / CENTS' },
+      { id: 'coin-02',  type: 'coin', cents: 2,    label: '2毫',  denom: '20',  zhName: '二毫硬幣',   zhAmount: '二毫',   shortLabel: '2毫',   coinShape: 'wavy-brass', scale: 0.82, feature: '黃銅色波浪邊硬幣、刻 20 / 貳毫 / CENTS' },
+      { id: 'coin-01',  type: 'coin', cents: 1,    label: '1毫',  denom: '10',  zhName: '一毫硬幣',   zhAmount: '一毫',   shortLabel: '1毫',   coinShape: 'reeded-brass', scale: 0.78, feature: '黃銅色細齒邊小硬幣、刻 10 / 壹毫 / CENTS' }
+    ];
+
+    // 應用程式狀態
+    const state = {
+      targetCents: 154, // 預設 15元4角 ($15.4)
+      difficulty: 'basic', // 'basic' | 'advanced'
+      bankIssuer: 2, // 0: 中銀, 1: 渣打, 2: 匯豐
+      tray: [], // { uid, currencyId }
+      hideTotal: true, // 預設隱藏總額計算方塊的總值
+      showLabels: true, // 預設恢復顯示香港貨幣欄幣值標籤
+      stats: {
+        attempted: 0,
+        correct: 0
+      },
+      currentQuestionScored: false
+    };
+
+    // DOM 快取
+    const el = {
+      targetAmountText: document.getElementById('targetAmountText'),
+      targetDecimalText: document.getElementById('targetDecimalText'),
+      difficultyBadge: document.getElementById('difficultyBadge'),
+      minCountHint: document.getElementById('minCountHint'),
+      challengeDescription: document.getElementById('challengeDescription'),
+      bankBocBtn: document.getElementById('bankBocBtn'),
+      bankScBtn: document.getElementById('bankScBtn'),
+      bankHsbcBtn: document.getElementById('bankHsbcBtn'),
+      banknotesGrid: document.getElementById('banknotesGrid'),
+      coinsGrid: document.getElementById('coinsGrid'),
+      dropZone: document.getElementById('dropZone'),
+      emptyTrayPlaceholder: document.getElementById('emptyTrayPlaceholder'),
+      trayItemsGrid: document.getElementById('trayItemsGrid'),
+      pieceCount: document.getElementById('pieceCount'),
+      clearTrayBtn: document.getElementById('clearTrayBtn'),
+      hiddenTotalBadge: document.getElementById('hiddenTotalBadge'),
+      totalYuan: document.getElementById('totalYuan'),
+      totalHo: document.getElementById('totalHo'),
+      totalFormatted: document.getElementById('totalFormatted'),
+      feedbackBox: document.getElementById('feedbackBox'),
+      checkAnswerBtn: document.getElementById('checkAnswerBtn'),
+      hintBtn: document.getElementById('hintBtn'),
+      nextAfterCorrectBtn: document.getElementById('nextAfterCorrectBtn'),
+      randomQuestionBtn: document.getElementById('randomQuestionBtn'),
+      modeBasicBtn: document.getElementById('modeBasicBtn'),
+      modeAdvancedBtn: document.getElementById('modeAdvancedBtn'),
+      toggleTotalBtn: document.getElementById('toggleTotalBtn'),
+      toggleLabelsBtn: document.getElementById('toggleLabelsBtn'),
+      openGuideModalBtn: document.getElementById('openGuideModalBtn'),
+      guideModal: document.getElementById('guideModal'),
+      closeGuideModalBtn: document.getElementById('closeGuideModalBtn'),
+      guideContent: document.getElementById('guideContent'),
+      fullscreenBtn: document.getElementById('fullscreenBtn'),
+      resetStatsBtn: document.getElementById('resetStatsBtn'),
+      openCustomModalBtn: document.getElementById('openCustomModalBtn'),
+      customModal: document.getElementById('customModal'),
+      closeCustomModalBtn: document.getElementById('closeCustomModalBtn'),
+      cancelCustomModalBtn: document.getElementById('cancelCustomModalBtn'),
+      customYuanInput: document.getElementById('customYuanInput'),
+      customHoInput: document.getElementById('customHoInput'),
+      customModalError: document.getElementById('customModalError'),
+      applyCustomAmountBtn: document.getElementById('applyCustomAmountBtn'),
+      statAttempted: document.getElementById('statAttempted'),
+      statCorrect: document.getElementById('statCorrect'),
+      statRate: document.getElementById('statRate')
+    };
+
+    // 將「毫」拆分為「元」與「毫」
+    function splitCents(cents) {
+      const safe = Math.max(0, Math.floor(Number(cents) || 0));
+      return {
+        yuan: Math.floor(safe / 10),
+        ho: safe % 10
+      };
+    }
+
+    // 建立貨幣視覺（優先使用附件圖片裁切，若圖片未載入則退回 SVG）
+    function getCroppedCurrencyImage(currency) {
+      if (currency.type === 'note' && loadedImages.banknotes && NOTE_ROWS[currency.denom] !== undefined) {
+        const key = `note-${state.bankIssuer}-${currency.denom}`;
+        if (croppedDataUrls.has(key)) return croppedDataUrls.get(key);
+        try {
+          const img = loadedImages.banknotes;
+          // 扣除表頭約 7.2% 高度，3 欄 x 5 列
+          const headerH = img.height * 0.072;
+          const bodyH = img.height - headerH;
+          const colW = img.width / 3;
+          const rowH = bodyH / 5;
+          const colIdx = state.bankIssuer;
+          const rowIdx = NOTE_ROWS[currency.denom];
+
+          // 依附圖三欄五列網格微調內縮，避開格線與右下角浮水印
+          const sx = colIdx * colW + colW * 0.035;
+          const sy = headerH + rowIdx * rowH + rowH * 0.09;
+          const sw = colW * 0.93;
+          const sh = rowH * 0.82;
+
+          const canvas = document.createElement('canvas');
+          canvas.width = 320;
+          canvas.height = 160;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          const url = canvas.toDataURL('image/jpeg', 0.9);
+          croppedDataUrls.set(key, url);
+          return url;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      if (currency.type === 'coin' && loadedImages.coins && COIN_CROPS[currency.id]) {
+        const key = `coin-${currency.id}`;
+        if (croppedDataUrls.has(key)) return croppedDataUrls.get(key);
+        try {
+          const img = loadedImages.coins;
+          const crop = COIN_CROPS[currency.id];
+          const sx = img.width * crop.x;
+          const sy = img.height * crop.y;
+          const sw = img.width * crop.w;
+          const sh = img.height * crop.h;
+
+          const canvas = document.createElement('canvas');
+          canvas.width = 180;
+          canvas.height = 180;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          const url = canvas.toDataURL('image/png');
+          croppedDataUrls.set(key, url);
+          return url;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      return null;
+    }
+
+    function createCurrencyVisual(currency, compact = false) {
+      const imgUrl = getCroppedCurrencyImage(currency);
+      if (imgUrl) {
+        if (currency.type === 'note') {
+          const hClass = compact ? 'h-12' : 'h-20 sm:h-24';
+          return `<img src="${imgUrl}" alt="${currency.zhName}" class="w-full ${hClass} object-cover rounded-xl shadow-md select-none" onerror="this.style.display='none'" />`;
+        }
+        const sClass = compact ? 'w-12 h-12' : 'w-16 h-16 sm:w-20 sm:h-20';
+        const scaleStyle = compact ? '' : `style="transform: scale(${currency.scale || 1})"`;
+        return `<img src="${imgUrl}" alt="${currency.zhName}" class="${sClass} mx-auto object-contain rounded-full drop-shadow-md select-none" ${scaleStyle} onerror="this.style.display='none'" />`;
+      }
+      if (currency.type === 'note') {
+        return createBanknoteSVG(currency, compact);
+      }
+      return createCoinSVG(currency, compact);
+    }
+
+    function preloadAttachmentAssets() {
+      const loadImg = (key, src) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          loadedImages[key] = img;
+          croppedDataUrls.clear();
+          renderCurrencyPalette();
+          renderTray();
+          if (!el.guideModal.classList.contains('hidden')) {
+            renderGuideModal();
+          }
+        };
+        img.onerror = () => {
+          // 保留 SVG 退回顯示，不中斷教學流程
+        };
+        img.src = src;
+      };
+      loadImg('banknotes', ASSET_SOURCES.banknotes);
+      loadImg('coins', ASSET_SOURCES.coins);
+    }
+
+    function formatZhMoney(cents) {
+      const { yuan, ho } = splitCents(cents);
+      if (ho === 0) return `${yuan}元`;
+      return `${yuan}元${ho}角`;
+    }
+
+    function formatDecimalMoney(cents) {
+      const { yuan, ho } = splitCents(cents);
+      return ho === 0 ? `$${yuan}` : `$${yuan}.${ho}`;
+    }
+
+    // 計算最少貨幣件數（貪心演算法適用於香港貨幣面額）
+    function getMinimumPiecesCount(targetCents) {
+      let rem = targetCents;
+      let count = 0;
+      const sorted = [...CURRENCIES].sort((a, b) => b.cents - a.cents);
+      for (const c of sorted) {
+        if (rem <= 0) break;
+        const used = Math.floor(rem / c.cents);
+        count += used;
+        rem -= used * c.cents;
+      }
+      return count;
+    }
+
+    // 產生十二邊形 SVG 路徑點
+    function getDodecagonPoints(cx, cy, r) {
+      const pts = [];
+      for (let i = 0; i < 12; i++) {
+        const angle = (Math.PI / 6) * i - Math.PI / 2;
+        pts.push(`${(cx + r * Math.cos(angle)).toFixed(1)},${(cy + r * Math.sin(angle)).toFixed(1)}`);
+      }
+      return pts.join(' ');
+    }
+
+    // 產生波浪邊 SVG 路徑
+    function getScallopedPath(cx, cy, baseR, amp, lobes) {
+      const steps = lobes * 8;
+      let d = '';
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        const r = baseR + Math.sin(t * lobes) * amp;
+        const x = cx + r * Math.cos(t);
+        const y = cy + r * Math.sin(t);
+        d += (i === 0 ? `M ${x.toFixed(1)} ${y.toFixed(1)}` : ` L ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return `${d} Z`;
+    }
+
+    // 建立擬真香港紙幣 SVG
+    function createBanknoteSVG(currency, compact = false) {
+      const bankPalette = {
+        0: { // 中銀
+          gold:    { bg1: '#CA8A04', bg2: '#FACC15', foil: '#FEF9C3', accent: '#FEF08A', sub: 'BOC HK · 1000' },
+          brown:   { bg1: '#78350F', bg2: '#B45309', foil: '#FDE68A', accent: '#FEF3C7', sub: 'BOC HK · 500' },
+          crimson: { bg1: '#BE123C', bg2: '#FB7185', foil: '#FDE68A', accent: '#FFE4E6', sub: 'BOC HK · 100' },
+          emerald: { bg1: '#047857', bg2: '#34D399', foil: '#D1FAE5', accent: '#ECFDF5', sub: 'BOC HK · 50' },
+          ocean:   { bg1: '#0369A1', bg2: '#38BDF8', foil: '#E0F2FE', accent: '#F0F9FF', sub: 'BOC HK · 20' },
+          violet:  { bg1: '#6D28D9', bg2: '#A855F7', foil: '#F3E8FF', accent: '#FAF5FF', sub: 'POLYMER · 10' }
+        },
+        1: { // 渣打
+          gold:    { bg1: '#B45309', bg2: '#F59E0B', foil: '#FEF3C7', accent: '#FDE68A', sub: 'SCB HK · 1000' },
+          brown:   { bg1: '#5C2D16', bg2: '#92400E', foil: '#FDE68A', accent: '#FFEDD5', sub: 'SCB HK · 500' },
+          crimson: { bg1: '#991B1B', bg2: '#EF4444', foil: '#FECACA', accent: '#FEE2E2', sub: 'SCB HK · 100' },
+          emerald: { bg1: '#065F46', bg2: '#10B981', foil: '#A7F3D0', accent: '#D1FAE5', sub: 'SCB HK · 50' },
+          ocean:   { bg1: '#0F766E', bg2: '#2DD4BF', foil: '#CCFBF1', accent: '#F0FDFA', sub: 'SCB HK · 20' },
+          violet:  { bg1: '#6D28D9', bg2: '#9333EA', foil: '#F5D0FE', accent: '#E9D5FF', sub: 'POLYMER · 10' }
+        },
+        2: { // 匯豐
+          gold:    { bg1: '#D97706', bg2: '#FDE047', foil: '#FEF9C3', accent: '#FEF08A', sub: 'HSBC · 1000' },
+          brown:   { bg1: '#713F12', bg2: '#A16207', foil: '#FEF08A', accent: '#FEF9C3', sub: 'HSBC · 500' },
+          crimson: { bg1: '#B91C1C', bg2: '#F43F5E', foil: '#FDE047', accent: '#FFE4E6', sub: 'HSBC · 100' },
+          emerald: { bg1: '#15803D', bg2: '#4ADE80', foil: '#DCFCE7', accent: '#F0FDF4', sub: 'HSBC · 50' },
+          ocean:   { bg1: '#1D4ED8', bg2: '#60A5FA', foil: '#DBEAFE', accent: '#EFF6FF', sub: 'HSBC · 20' },
+          violet:  { bg1: '#6D28D9', bg2: '#9333EA', foil: '#F5D0FE', accent: '#E9D5FF', sub: 'POLYMER · 10' }
+        }
+      };
+      const issuerThemes = bankPalette[state.bankIssuer] || bankPalette[2];
+      const t = issuerThemes[currency.noteTheme] || issuerThemes.gold;
+      const uid = `${currency.id}-${compact ? 'c' : 'f'}`;
+      const sizeClass = compact ? 'w-full h-12' : 'w-full h-20 sm:h-24';
+
+      return `
+        <svg viewBox="0 0 240 120" class="${sizeClass} rounded-xl shadow-md select-none" role="img" aria-label="${currency.zhName}">
+          <defs>
+            <linearGradient id="bg-${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${t.bg1}" />
+              <stop offset="55%" stop-color="${t.bg2}" />
+              <stop offset="100%" stop-color="${t.bg1}" />
+            </linearGradient>
+            <linearGradient id="foil-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.7" />
+              <stop offset="50%" stop-color="${t.foil}" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.2" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="240" height="120" rx="10" fill="url(#bg-${uid})" />
+          <rect x="6" y="6" width="228" height="108" rx="7" fill="none" stroke="${t.accent}" stroke-opacity="0.65" stroke-width="1.5" stroke-dasharray="4 2" />
+          <!-- 幾何防偽底紋 -->
+          <circle cx="195" cy="60" r="34" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2" />
+          <path d="M12 96 Q68 72 124 96 T228 92" fill="none" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="2" />
+          <!-- 全息反光條 -->
+          <rect x="156" y="8" width="14" height="104" fill="url(#foil-${uid})" opacity="0.55" />
+          ${currency.noteTheme === 'violet' ? `
+            <!-- 十元塑膠鈔票透明視窗與洋紫荊水印感 -->
+            <rect x="184" y="22" width="36" height="76" rx="8" fill="#FFFFFF" fill-opacity="0.28" stroke="#F3E8FF" stroke-width="1.5" />
+            <circle cx="202" cy="60" r="11" fill="none" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="1.5" />
+          ` : `
+            <!-- 建築／花卉抽象輪廓 -->
+            <path d="M176 86 L186 44 L196 64 L206 38 L218 86 Z" fill="#FFFFFF" fill-opacity="0.18" />
+          `}
+          <!-- 字樣 -->
+          <text x="16" y="26" fill="#FFFFFF" font-size="11" font-weight="800" letter-spacing="1">HKD · 香港</text>
+          <text x="16" y="68" fill="#FFFFFF" font-size="38" font-weight="900">${currency.denom}</text>
+          <text x="18" y="96" fill="#FFFFFF" font-size="14" font-weight="800">${currency.zhAmount}</text>
+          <text x="18" y="110" fill="${t.accent}" font-size="8.5" font-weight="700">${t.sub}</text>
+        </svg>
+      `;
+    }
+
+    // 建立擬真香港硬幣 SVG
+    function createCoinSVG(currency, compact = false) {
+      const uid = `${currency.id}-${compact ? 'c' : 'f'}`;
+      const sizeClass = compact ? 'w-12 h-12' : 'w-16 h-16 sm:w-20 sm:h-20';
+      const scaleAttr = compact ? '' : `style="transform: scale(${currency.scale || 1})"`;
+      const shape = currency.coinShape;
+
+      let outerFill = '#CBD5E1';
+      let ringStroke = '#64748B';
+      let shapeLayer = '';
+      let extraDetail = '';
+
+      if (shape === 'bicolor') {
+        outerFill = '#D97706';
+        shapeLayer = `
+          <circle cx="50" cy="50" r="45" fill="url(#brass-${uid})" stroke="#92400E" stroke-width="2" />
+          <circle cx="50" cy="50" r="32" fill="url(#silver-${uid})" stroke="#64748B" stroke-width="1.5" />
+          <text x="50" y="15" text-anchor="middle" font-size="7.5" font-weight="800" fill="#451A03">香港 · HONG KONG</text>
+          <text x="50" y="92" text-anchor="middle" font-size="7" font-weight="800" fill="#451A03">2026</text>
+          <!-- 洋紫荊簡化浮雕 -->
+          <path d="M50 31 C46 39 42 43 35 44 C42 46 46 49 48 56 L52 56 C54 49 58 46 65 44 C58 43 54 39 50 31 Z" fill="#D97706" fill-opacity="0.32" />
+        `;
+      } else if (shape === 'silver-round') {
+        shapeLayer = `
+          <circle cx="50" cy="50" r="45" fill="url(#silver-${uid})" stroke="#475569" stroke-width="2.2" />
+          <circle cx="50" cy="50" r="36" fill="none" stroke="#64748B" stroke-width="1.3" stroke-dasharray="3 2" />
+        `;
+      } else if (shape === 'copper-round') {
+        shapeLayer = `
+          <circle cx="50" cy="50" r="45" fill="url(#copper-${uid})" stroke="#7C2D12" stroke-width="2.2" />
+          <circle cx="50" cy="50" r="36" fill="none" stroke="#9A3412" stroke-width="1.3" stroke-dasharray="3 2" />
+        `;
+      } else if (shape === 'wavy-silver' || shape === 'wavy-brass') {
+        const isBrass = shape === 'wavy-brass';
+        const grad = isBrass ? `url(#brass-${uid})` : `url(#silver-${uid})`;
+        const stroke = isBrass ? '#92400E' : '#475569';
+        const d = getScallopedPath(50, 50, 43, 3.2, 12);
+        shapeLayer = `
+          <path d="${d}" fill="${grad}" stroke="${stroke}" stroke-width="2" />
+          <circle cx="50" cy="50" r="33" fill="none" stroke="${stroke}" stroke-opacity="0.45" stroke-width="1.2" />
+        `;
+      } else {
+        const isBrass = shape === 'reeded-brass';
+        const grad = isBrass ? `url(#brass-${uid})` : `url(#silver-${uid})`;
+        const stroke = isBrass ? '#92400E' : '#475569';
+        shapeLayer = `
+          <circle cx="50" cy="50" r="45" fill="${grad}" stroke="${stroke}" stroke-width="2.2" />
+          <circle cx="50" cy="50" r="41" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-dasharray="2.2 2.2" />
+          <circle cx="50" cy="50" r="34" fill="none" stroke="${stroke}" stroke-opacity="0.45" stroke-width="1.2" />
+        `;
+      }
+
+      if (currency.type === 'coin' && currency.cents < 10) {
+        extraDetail = `<text x="50" y="74" text-anchor="middle" font-size="9" font-weight="800" fill="#334155">${currency.zhAmount} · CENTS</text>`;
+      } else if (shape !== 'bicolor') {
+        extraDetail = `<text x="50" y="74" text-anchor="middle" font-size="9.5" font-weight="800" fill="#334155">香港 ${currency.label}</text>`;
+      }
+
+      return `
+        <svg viewBox="0 0 100 100" class="${sizeClass} mx-auto drop-shadow-md select-none" ${scaleAttr} role="img" aria-label="${currency.zhName}">
+          <defs>
+            <radialGradient id="silver-${uid}" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#F8FAFC" />
+              <stop offset="60%" stop-color="#CBD5E1" />
+              <stop offset="100%" stop-color="#64748B" />
+            </radialGradient>
+            <radialGradient id="brass-${uid}" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#FDE68A" />
+              <stop offset="60%" stop-color="#D97706" />
+              <stop offset="100%" stop-color="#78350F" />
+            </radialGradient>
+            <radialGradient id="copper-${uid}" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#FDBA74" />
+              <stop offset="55%" stop-color="#C2410C" />
+              <stop offset="100%" stop-color="#6C240A" />
+            </radialGradient>
+          </defs>
+          ${shapeLayer}
+          <text x="50" y="57" text-anchor="middle" font-size="${currency.denom.length > 2 ? '24' : '30'}" font-weight="900" fill="#0F172A">${currency.denom}</text>
+          ${extraDetail}
+        </svg>
+      `;
+    }
+
+    // 渲染貨幣欄
+    function renderCurrencyPalette() {
+      el.banknotesGrid.innerHTML = '';
+      el.coinsGrid.innerHTML = '';
+
+      if (el.toggleLabelsBtn) {
+        el.toggleLabelsBtn.textContent = state.showLabels ? '🏷️ 顯示幣值標籤：開' : '🏷️ 顯示幣值標籤：關';
+        el.toggleLabelsBtn.setAttribute('aria-pressed', String(state.showLabels));
+      }
+
+      CURRENCIES.forEach(c => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.draggable = true;
+        card.dataset.currencyId = c.id;
+        card.className = 'money-item bg-slate-50 hover:bg-white rounded-2xl border-2 border-slate-200 hover:border-sky-400 p-3 text-center flex flex-col items-center justify-between gap-2 shadow-xs cursor-grab active:cursor-grabbing';
+        const labelHtml = state.showLabels
+          ? `
+            <div class="leading-tight">
+              <div class="font-black text-slate-900 text-sm sm:text-base">${c.shortLabel}</div>
+              <div class="text-[11px] font-bold text-slate-600">${c.zhName}</div>
+            </div>
+          `
+          : `<div class="font-black text-slate-400 text-xs">已隱藏標籤</div>`;
+
+        card.innerHTML = `
+          <div class="w-full flex items-center justify-center min-h-[72px]">
+            ${createCurrencyVisual(c, false)}
+          </div>
+          ${labelHtml}
+        `;
+
+        // 拖放事件
+        card.addEventListener('dragstart', (e) => {
+          e.dataTransfer.setData('text/plain', c.id);
+          e.dataTransfer.effectAllowed = 'copy';
+        });
+
+        // 點擊加入付款盤
+        card.addEventListener('click', () => {
+          addCurrencyToTray(c.id);
+        });
+
+        if (c.type === 'note') {
+          el.banknotesGrid.appendChild(card);
+        } else {
+          el.coinsGrid.appendChild(card);
+        }
+      });
+    }
+
+    // 渲染硬幣與紙幣圖鑑
+    function renderGuideModal() {
+      el.guideContent.innerHTML = '';
+      CURRENCIES.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'rounded-2xl border-2 border-slate-200 bg-slate-50 p-3.5 flex flex-col gap-2.5';
+        item.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-black text-slate-800">${c.zhName}</span>
+            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${c.type === 'note' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${c.type === 'note' ? '紙幣' : '硬幣'}</span>
+          </div>
+          <div class="py-1 flex items-center justify-center">${createCurrencyVisual(c, false)}</div>
+          <p class="text-xs text-slate-600 font-medium leading-relaxed">${c.feature}</p>
+        `;
+        el.guideContent.appendChild(item);
+      });
+    }
+
+    // 加入貨幣到付款盤
+    function addCurrencyToTray(currencyId) {
+      const uid = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      state.tray.push({ uid, currencyId });
+      renderTray();
+      updateTotals();
+    }
+
+    // 從付款盤移除貨幣
+    function removeCurrencyFromTray(uid) {
+      state.tray = state.tray.filter(item => item.uid !== uid);
+      renderTray();
+      updateTotals();
+    }
+
+    // 渲染付款盤
+    function renderTray() {
+      el.pieceCount.textContent = String(state.tray.length);
+
+      if (state.tray.length === 0) {
+        el.emptyTrayPlaceholder.classList.remove('hidden');
+        el.trayItemsGrid.classList.add('hidden');
+        el.trayItemsGrid.classList.remove('grid');
+        el.trayItemsGrid.innerHTML = '';
+        return;
+      }
+
+      el.emptyTrayPlaceholder.classList.add('hidden');
+      el.trayItemsGrid.classList.remove('hidden');
+      el.trayItemsGrid.classList.add('grid');
+      el.trayItemsGrid.innerHTML = '';
+
+      state.tray.forEach(entry => {
+        const currency = CURRENCIES.find(c => c.id === entry.currencyId);
+        if (!currency) return;
+
+        const chip = document.createElement('div');
+        chip.className = 'pop-in group relative bg-white rounded-2xl border-2 border-sky-200 hover:border-sky-400 p-2.5 flex flex-col items-center gap-1.5 shadow-xs transition';
+        chip.innerHTML = `
+          <button
+            type="button"
+            title="移除 ${currency.zhName}"
+            class="remove-btn absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center opacity-90 hover:scale-110 transition cursor-pointer"
+          >✕</button>
+          <div class="w-full flex items-center justify-center cursor-pointer visual-trigger">
+            ${createCurrencyVisual(currency, true)}
+          </div>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <button type="button" class="dec-btn w-6 h-6 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-black text-xs cursor-pointer" title="減少一件">－</button>
+            <span class="text-xs font-black text-slate-800 min-w-[36px] text-center">${currency.shortLabel}</span>
+            <button type="button" class="inc-btn w-6 h-6 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-700 font-black text-xs cursor-pointer" title="再加一件">＋</button>
+          </div>
+        `;
+        chip.querySelector('.remove-btn').addEventListener('click', () => removeCurrencyFromTray(entry.uid));
+        chip.querySelector('.dec-btn').addEventListener('click', () => removeCurrencyFromTray(entry.uid));
+        chip.querySelector('.inc-btn').addEventListener('click', () => addCurrencyToTray(currency.id));
+        chip.querySelector('.visual-trigger').addEventListener('click', () => removeCurrencyFromTray(entry.uid));
+        el.trayItemsGrid.appendChild(chip);
+      });
+    }
+
+    // 計算並更新即時總額
+    function getTrayTotalCents() {
+      return state.tray.reduce((sum, entry) => {
+        const c = CURRENCIES.find(item => item.id === entry.currencyId);
+        return sum + (c ? c.cents : 0);
+      }, 0);
+    }
+
+    function updateTotals() {
+      const totalCents = getTrayTotalCents();
+      const { yuan, ho } = splitCents(totalCents);
+
+      if (state.hideTotal) {
+        el.totalYuan.textContent = '?';
+        el.totalHo.textContent = '?';
+        el.totalFormatted.textContent = '評量模式：已隱藏總額';
+        el.hiddenTotalBadge.classList.remove('hidden');
+      } else {
+        el.totalYuan.textContent = String(yuan);
+        el.totalHo.textContent = String(ho);
+        el.totalFormatted.textContent = `${formatDecimalMoney(totalCents)}（${yuan}元${ho}毫）`;
+        el.hiddenTotalBadge.classList.add('hidden');
+      }
+    }
+
+    // 更新題目顯示
+    function renderQuestion() {
+      const minPieces = getMinimumPiecesCount(state.targetCents);
+      el.targetAmountText.textContent = formatZhMoney(state.targetCents);
+      el.targetDecimalText.textContent = formatDecimalMoney(state.targetCents);
+
+      if (state.difficulty === 'advanced') {
+        el.difficultyBadge.textContent = '進階模式';
+        el.difficultyBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-purple-100 text-purple-800';
+        el.minCountHint.classList.remove('hidden');
+        el.minCountHint.textContent = `最少需 ${minPieces} 件貨幣`;
+        el.challengeDescription.textContent = `進階挑戰：請用「最少 ${minPieces} 件」紙幣或硬幣湊出 ${formatZhMoney(state.targetCents)}。`;
+      } else {
+        el.difficultyBadge.textContent = '基礎模式';
+        el.difficultyBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800';
+        el.minCountHint.classList.add('hidden');
+        el.challengeDescription.textContent = '請從下方貨幣欄拖放或點擊合適的紙幣與硬幣，湊出指定金額。';
+      }
+    }
+
+    // 隨機出題
+    function generateRandomQuestion() {
+      const isAdvanced = state.difficulty === 'advanced';
+      // 基礎：1元至 50元（含毫）；進階：5元至 180元（含毫）
+      const minYuan = isAdvanced ? 5 : 1;
+      const maxYuan = isAdvanced ? 180 : 50;
+      const yuan = Math.floor(Math.random() * (maxYuan - minYuan + 1)) + minYuan;
+      const ho = Math.floor(Math.random() * 10);
+      const cents = yuan * 10 + ho;
+
+      state.targetCents = cents === 0 ? 154 : cents;
+      state.tray = [];
+      state.currentQuestionScored = false;
+      renderTray();
+      updateTotals();
+      renderQuestion();
+      setFeedback('neutral', '新題目已準備好！一起動手湊出金額吧。');
+    }
+
+    // 設定回饋框
+    function setFeedback(type, message) {
+      el.feedbackBox.classList.remove('shake', 'celebrate');
+      if (type === 'success') {
+        el.feedbackBox.className = 'mt-4 rounded-2xl p-4 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 font-black text-sm sm:text-base min-h-[96px] flex items-center justify-center text-center celebrate';
+      } else if (type === 'warning') {
+        el.feedbackBox.className = 'mt-4 rounded-2xl p-4 bg-amber-50 border-2 border-amber-400 text-amber-900 font-extrabold text-sm sm:text-base min-h-[96px] flex items-center justify-center text-center shake';
+      } else {
+        el.feedbackBox.className = 'mt-4 rounded-2xl p-4 bg-slate-50 border-2 border-slate-200 text-slate-700 font-bold text-sm sm:text-base min-h-[96px] flex items-center justify-center text-center';
+      }
+      el.feedbackBox.textContent = message;
+    }
+
+    // 檢查答案
+    function checkAnswer() {
+      const totalCents = getTrayTotalCents();
+      const diffCents = state.targetCents - totalCents;
+      const minPieces = getMinimumPiecesCount(state.targetCents);
+
+      if (!state.currentQuestionScored) {
+        state.stats.attempted += 1;
+      }
+
+      if (diffCents === 0) {
+        if (state.difficulty === 'advanced' && state.tray.length > minPieces) {
+          setFeedback('warning', `金額正確（${formatZhMoney(totalCents)}），但用了 ${state.tray.length} 件！進階挑戰需要最少 ${minPieces} 件喔。`);
+          updateStatsUI();
+          return;
+        }
+
+        if (!state.currentQuestionScored) {
+          state.stats.correct += 1;
+          state.currentQuestionScored = true;
+        }
+        updateStatsUI();
+        setFeedback('success', `🎉 太棒了！完全正確！你用 ${state.tray.length} 件貨幣湊出了 ${formatZhMoney(state.targetCents)}。`);
+      } else if (diffCents > 0) {
+        const diff = splitCents(diffCents);
+        const parts = [];
+        if (diff.yuan > 0) parts.push(`${diff.yuan} 元`);
+        if (diff.ho > 0) parts.push(`${diff.ho} 毫`);
+        updateStatsUI();
+        setFeedback('warning', `還差 ${parts.join(' ')} 才夠 ${formatZhMoney(state.targetCents)}，再加一點吧！`);
+      } else {
+        const over = splitCents(Math.abs(diffCents));
+        const parts = [];
+        if (over.yuan > 0) parts.push(`${over.yuan} 元`);
+        if (over.ho > 0) parts.push(`${over.ho} 毫`);
+        updateStatsUI();
+        setFeedback('warning', `多了 ${parts.join(' ')}！可以點擊付款盤內的貨幣移除。`);
+      }
+    }
+
+    // 找續／提示
+    function showHint() {
+      const totalCents = getTrayTotalCents();
+      const diffCents = state.targetCents - totalCents;
+      if (diffCents === 0) {
+        setFeedback('neutral', '💡 目前金額已經剛剛好，可以按「檢查答案」了！');
+        return;
+      }
+      if (diffCents > 0) {
+        const bestCoinOrNote = [...CURRENCIES].sort((a, b) => b.cents - a.cents).find(c => c.cents <= diffCents);
+        setFeedback('neutral', `💡 提示：還差 ${formatZhMoney(diffCents)}，可以先試試加入「${bestCoinOrNote ? bestCoinOrNote.zhName : '1毫硬幣'}」。`);
+      } else {
+        setFeedback('neutral', `💡 找續概念：付款盤超出 ${formatZhMoney(Math.abs(diffCents))}，試試移除較大面額或改用較小組合。`);
+      }
+    }
+
+    // 更新統計顯示
+    function updateStatsUI() {
+      el.statAttempted.textContent = String(state.stats.attempted);
+      el.statCorrect.textContent = String(state.stats.correct);
+      const rate = state.stats.attempted === 0
+        ? 0
+        : Math.round((state.stats.correct / state.stats.attempted) * 100);
+      el.statRate.textContent = `${rate}%`;
+    }
+
+    // 綁定拖放事件
+    function bindDropZone() {
+      el.dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        el.dropZone.classList.add('dropzone-active');
+      });
+
+      el.dropZone.addEventListener('dragleave', () => {
+        el.dropZone.classList.remove('dropzone-active');
+      });
+
+      el.dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.dropZone.classList.remove('dropzone-active');
+        const currencyId = e.dataTransfer.getData('text/plain');
+        if (currencyId) {
+          addCurrencyToTray(currencyId);
+        }
+      });
+    }
+
+    // 綁定控制列與 Modal
+    function bindControls() {
+      el.clearTrayBtn?.addEventListener('click', () => {
+        state.tray = [];
+        renderTray();
+        updateTotals();
+        setFeedback('neutral', '已清空付款盤，請重新組合貨幣。');
+      });
+
+      el.checkAnswerBtn?.addEventListener('click', checkAnswer);
+      el.hintBtn?.addEventListener('click', showHint);
+      el.nextAfterCorrectBtn?.addEventListener('click', generateRandomQuestion);
+      el.randomQuestionBtn?.addEventListener('click', generateRandomQuestion);
+
+      el.modeBasicBtn.addEventListener('click', () => {
+        state.difficulty = 'basic';
+        el.modeBasicBtn.className = 'px-3.5 py-2 rounded-xl text-sm font-extrabold bg-white text-slate-900 shadow-sm cursor-pointer transition';
+        el.modeAdvancedBtn.className = 'px-3.5 py-2 rounded-xl text-sm font-extrabold text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        renderQuestion();
+      });
+
+      el.modeAdvancedBtn.addEventListener('click', () => {
+        state.difficulty = 'advanced';
+        el.modeAdvancedBtn.className = 'px-3.5 py-2 rounded-xl text-sm font-extrabold bg-white text-slate-900 shadow-sm cursor-pointer transition';
+        el.modeBasicBtn.className = 'px-3.5 py-2 rounded-xl text-sm font-extrabold text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        renderQuestion();
+      });
+
+      const setBankIssuer = (idx) => {
+        state.bankIssuer = idx;
+        const buttons = [el.bankBocBtn, el.bankScBtn, el.bankHsbcBtn];
+        buttons.forEach((btn, i) => {
+          if (!btn) return;
+          btn.className = i === idx
+            ? 'px-2.5 py-1.5 rounded-xl bg-white text-slate-900 shadow-xs cursor-pointer'
+            : 'px-2.5 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 cursor-pointer';
+        });
+        renderCurrencyPalette();
+        renderTray();
+        if (!el.guideModal.classList.contains('hidden')) {
+          renderGuideModal();
+        }
+      };
+
+      el.bankBocBtn?.addEventListener('click', () => setBankIssuer(0));
+      el.bankScBtn?.addEventListener('click', () => setBankIssuer(1));
+      el.bankHsbcBtn?.addEventListener('click', () => setBankIssuer(2));
+
+      el.toggleTotalBtn.addEventListener('click', () => {
+        state.hideTotal = !state.hideTotal;
+        el.toggleTotalBtn.textContent = state.hideTotal ? '🙈 隱藏總額：開' : '👁️ 隱藏總額：關';
+        updateTotals();
+      });
+
+      el.toggleLabelsBtn?.addEventListener('click', () => {
+        state.showLabels = !state.showLabels;
+        renderCurrencyPalette();
+      });
+
+      el.openGuideModalBtn.addEventListener('click', () => {
+        renderGuideModal();
+        el.guideModal.classList.remove('hidden');
+        el.guideModal.classList.add('flex');
+      });
+
+      const closeGuideModal = () => {
+        el.guideModal.classList.add('hidden');
+        el.guideModal.classList.remove('flex');
+      };
+
+      el.closeGuideModalBtn.addEventListener('click', closeGuideModal);
+      el.guideModal.addEventListener('click', (e) => {
+        if (e.target === el.guideModal) closeGuideModal();
+      });
+
+      el.fullscreenBtn.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+            el.fullscreenBtn.textContent = '🗗 離開全螢幕';
+          } else {
+            await document.exitFullscreen();
+            el.fullscreenBtn.textContent = '🖥️ 全螢幕投影';
+          }
+        } catch (err) {
+          setFeedback('neutral', '目前瀏覽器不支援自動全螢幕，可按 F11 切換投影。');
+        }
+      });
+
+      el.resetStatsBtn.addEventListener('click', () => {
+        state.stats.attempted = 0;
+        state.stats.correct = 0;
+        state.currentQuestionScored = false;
+        updateStatsUI();
+        setFeedback('neutral', '已重置本堂課堂統計。');
+      });
+
+      // 自訂金額 Modal
+      const openModal = () => {
+        const { yuan, ho } = splitCents(state.targetCents);
+        el.customYuanInput.value = String(yuan);
+        el.customHoInput.value = String(ho);
+        el.customModalError.classList.add('hidden');
+        el.customModal.classList.remove('hidden');
+        el.customModal.classList.add('flex');
+      };
+
+      const closeModal = () => {
+        el.customModal.classList.add('hidden');
+        el.customModal.classList.remove('flex');
+      };
+
+      el.openCustomModalBtn.addEventListener('click', openModal);
+      el.closeCustomModalBtn.addEventListener('click', closeModal);
+      el.cancelCustomModalBtn.addEventListener('click', closeModal);
+
+      el.applyCustomAmountBtn.addEventListener('click', () => {
+        const yuan = parseInt(el.customYuanInput.value, 10);
+        const ho = parseInt(el.customHoInput.value, 10);
+        if (Number.isNaN(yuan) || Number.isNaN(ho) || yuan < 0 || yuan > 500 || ho < 0 || ho > 9 || (yuan === 0 && ho === 0)) {
+          el.customModalError.classList.remove('hidden');
+          return;
+        }
+        state.targetCents = yuan * 10 + ho;
+        state.tray = [];
+        state.currentQuestionScored = false;
+        renderTray();
+        updateTotals();
+        renderQuestion();
+        closeModal();
+        setFeedback('neutral', `已設定教師自訂題目：${formatZhMoney(state.targetCents)}。`);
+      });
+    }
+
+    // 初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      state.showLabels = true;
+      if (el.toggleLabelsBtn) {
+        el.toggleLabelsBtn.textContent = '🏷️ 顯示幣值標籤：開';
+      }
+      if (el.toggleTotalBtn) {
+        el.toggleTotalBtn.textContent = state.hideTotal ? '🙈 隱藏總額：開' : '👁️ 隱藏總額：關';
+      }
+      renderCurrencyPalette();
+      bindDropZone();
+      bindControls();
+      renderTray();
+      updateTotals();
+      renderQuestion();
+      updateStatsUI();
+      preloadAttachmentAssets();
+    });
+  </script>
+</body>
+</html>
